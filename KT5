@@ -1,0 +1,120 @@
+import tkinter as tk
+from datetime import datetime, date
+
+window = tk.Tk()
+window.title("Туториал как проспать дедлайны.")
+window.geometry("800x600")
+window.configure(bg='black')
+
+def load_tasks():
+    tasks = []
+    try:
+        with open("tasks.txt", "r", encoding="utf-8") as file:
+            for line in file:
+                line = line.strip()
+                if line and "|" in line:
+                    date_str, task_name = line.split("|", 1)
+                    tasks.append((date_str.strip(), task_name.strip()))
+    except FileNotFoundError:
+        pass 
+    return tasks
+
+def add_task():
+    add_window = tk.Toplevel(window)
+    add_window.title("Добавить задачу")
+    add_window.configure(bg='black')
+    
+    tk.Label(add_window, text="Дата (ГГГГ-ММ-ДД):", bg='black', fg='yellow').pack(pady=5)
+    date_entry = tk.Entry(add_window, width=30)
+    date_entry.pack(pady=5)
+    
+    tk.Label(add_window, text="Название задачи:", bg='black', fg='yellow').pack(pady=5)
+    task_entry = tk.Entry(add_window, width=50)
+    task_entry.pack(pady=5)
+    
+    def save():
+        date_str = date_entry.get()
+        task_name = task_entry.get()
+        if date_str and task_name:
+            with open("tasks.txt", "a", encoding="utf-8") as file:
+                file.write(f"{date_str}|{task_name}\n")
+            refresh_tasks()
+            add_window.destroy()
+    
+    tk.Button(add_window, text="Сохранить", command=save, bg='yellow').pack(pady=10)
+
+def refresh_tasks():
+    for widget in tasks_frame.winfo_children():
+        widget.destroy()
+    
+    title = tk.Label(
+        tasks_frame,
+        text="Мои текущие задачи",
+        font=("Arial", 24, "bold"),
+        bg='black',
+        fg='yellow'
+    )
+    title.pack(pady=20)
+    
+    today = date.today()
+    tasks = load_tasks()
+    
+    for task_date_str, task_name in tasks:
+        try:
+            task_date = datetime.strptime(task_date_str, "%Y-%m-%d").date()
+            days_diff = (today - task_date).days
+            
+            if days_diff > 0:
+                color = 'red'
+                text = f"Прошло {days_diff} дней от {task_name}"
+            elif days_diff == 0:
+                color = 'yellow'
+                text = f"Прямо щас происходит {task_name}"
+            else:
+                color = 'lightgray'
+                text = f"Осталось {abs(days_diff)} дней до {task_name}"
+            
+            label = tk.Label(
+                tasks_frame,
+                text=text,
+                font=("Arial", 14),
+                bg='black',
+                fg=color,
+                anchor='w'
+            )
+            label.pack(fill='x', padx=20, pady=3)
+            
+        except ValueError:
+            continue
+
+#тут файлик делаем
+canvas = tk.Canvas(window, bg='black', highlightthickness=0)
+scrollbar = tk.Scrollbar(window, orient="vertical", command=canvas.yview)
+tasks_frame = tk.Frame(canvas, bg='black')
+
+tasks_frame.bind(
+    "<Configure>",
+    lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
+)
+
+canvas.create_window((0, 0), window=tasks_frame, anchor="nw")
+canvas.configure(yscrollcommand=scrollbar.set)
+
+canvas.pack(side="left", fill="both", expand=True)
+scrollbar.pack(side="right", fill="y")
+
+#кнопка
+add_button = tk.Button(
+    window,
+    text="+ Добавить задачу",
+    command=add_task,
+    font=("Arial", 12, "bold"),
+    bg='yellow',
+    fg='black',
+    padx=20,
+    pady=10
+)
+add_button.pack(pady=20)
+
+refresh_tasks()
+window.mainloop()
